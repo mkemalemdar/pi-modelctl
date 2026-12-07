@@ -233,7 +233,16 @@ test("servers: an added row gets its own name; renaming moves the models' settin
 	p.open("llama-swap");
 	assert.equal(p.rt.config.engines.at(-1)!.name, "llama-swap-2");
 	p.press(KEY.esc);
-	assert.match(p.screen(), /\[ \] llama-swap \(llama-swap-2\)\s+127\.0\.0\.1:8080/);
+	const serversScreen = p.screen();
+	assert.match(serversScreen, /\[ \] llama-swap \(llama-swap-2\)\s+127\.0\.0\.1:8080/);
+	assert.ok(
+		serversScreen.indexOf("llama-swap (llama-swap-2)") < serversScreen.indexOf("[OTHER SERVER TYPES]"),
+		"added server appears at the top under YOUR SERVERS, above unconnected server types",
+	);
+	assert.ok(
+		serversScreen.indexOf("Ollama") < serversScreen.indexOf("[OTHER SERVER TYPES]"),
+		"enabled servers appear above unconnected server types",
+	);
 	p.open("llama-swap");
 	p.open("Provider name");
 	p.press(...KEY.backspace.repeat(12).split(""));

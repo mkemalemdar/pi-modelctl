@@ -641,21 +641,38 @@ export function showPanel(ctx: ExtensionCommandContext, host: PanelHost): Promis
 		/** How many models a switched-on server reported. */
 		const modelsOf = (provider: string) => [...rt.catalog.values()].filter((e) => e.provider === provider).length;
 
-		const serverItems = (): MenuItem[] => [
-			...rt.config.engines.map((r, i) => {
-				const models = modelsOf(r.name);
-				const error = rt.errors.get(r.name);
-				return {
-					id: String(i),
-					// Two rows of one kind look alike: the provider name tells them apart.
-					label: r.name === r.engine ? engineInfo(r.engine).label : `${engineInfo(r.engine).label} (${r.name})`,
-					marker: r.enabled ? "[x]" : "[ ]",
-					detail: `${r.host}:${r.port}${r.enabled ? (error ? " · isn't answering" : ` · ${plural(models, "model")}`) : ""}`,
-					description: `${engineExplain(r.engine)} Models appear in pi as ${r.name}/<model>.${error ? ` Last answer: ${error}` : ""}`,
-				};
-			}),
-			{ id: "add", label: "[ Add a server ]", button: true, description: "Add another row, e.g. a second llama-swap on another machine." },
-		];
+		const isConfiguredServer = (r: (typeof rt.config.engines)[number]): boolean => {
+			const def = engineInfo(r.engine);
+			return r.enabled || r.name !== r.engine || r.host !== "127.0.0.1" || r.port !== def.defaultPort || Boolean(r.apiKey);
+		};
+
+		const serverItem = (r: (typeof rt.config.engines)[number], i: number, indent = 0): MenuItem => {
+			const models = modelsOf(r.name);
+			const error = rt.errors.get(r.name);
+			return {
+				id: String(i),
+				// Two rows of one kind look alike: the provider name tells them apart.
+				label: r.name === r.engine ? engineInfo(r.engine).label : `${engineInfo(r.engine).label} (${r.name})`,
+				...(indent ? { indent } : {}),
+				marker: r.enabled ? "[x]" : "[ ]",
+				detail: `${r.host}:${r.port}${r.enabled ? (error ? " · isn't answering" : ` · ${plural(models, "model")}`) : ""}`,
+				description: `${engineExplain(r.engine)} Models appear in pi as ${r.name}/<model>.${error ? ` Last answer: ${error}` : ""}`,
+			};
+		};
+
+		const serverItems = (): MenuItem[] => {
+			const indexed = rt.config.engines.map((r, i) => ({ r, i }));
+			const configured = indexed.filter(({ r }) => isConfiguredServer(r));
+			const available = indexed.filter(({ r }) => !isConfiguredServer(r));
+			const addBtn: MenuItem = { id: "add", label: "[ Add a server ]", button: true, description: "Add another row, e.g. a second llama-swap on another machine." };
+			if (configured.length === 0) return [...available.map(({ r, i }) => serverItem(r, i)), addBtn];
+			return [
+				heading("servers-added", "YOUR SERVERS"),
+				...configured.map(({ r, i }) => serverItem(r, i, 1)),
+				...(available.length ? [heading("servers-other", "OTHER SERVER TYPES"), ...available.map(({ r, i }) => serverItem(r, i, 1))] : []),
+				addBtn,
+			];
+		};
 
 		function serversPage(): void {
 			const menu: ListMenu = new ListMenu(theme, {

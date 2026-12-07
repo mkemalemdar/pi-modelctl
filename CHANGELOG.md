@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5 — 2026-12-07
+
+- **Servers screen ordering:** enabled, configured, and newly added servers now appear at the top under
+  `YOUR SERVERS`, followed by unconnected server types under `OTHER SERVER TYPES`.
+
 ## 0.1.4 — 2026-12-07
 
 - **Basalt adapter:** adds first-class support for [Basalt](https://github.com/jesdga95/basalt) (`:8080`). Reads
