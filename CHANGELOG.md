@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4 — 2026-12-07
+
+- **Basalt adapter:** adds first-class support for [Basalt](https://github.com/jesdga95/basalt) (`:8080`). Reads
+  `/v1/models` and queries `/props?model=<id>` per model (without loading unloaded models), detecting thinking levels
+  from both Jinja templates and Basalt's native encoders (Qwen 4 `low`/`high`/`xhigh`, DeepSeek-V4.1 `low`/`high`/`max`,
+  ERNIE-5.5 `low`/`medium`/`high`, plus `chat_template_caps` fallback). Sends thinking budgets via
+  `reasoning_budget_tokens`.
+
 ## 0.1.3 — 2026-10-25
 
 - **A warning when a summary may think more than there's room for:** pi caps a compaction summary's thinking at

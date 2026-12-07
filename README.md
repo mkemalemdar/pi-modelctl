@@ -3,7 +3,7 @@
 A [pi](https://pi.dev) extension for self-hosted models. It's a helper: it never changes a request and never
 takes a decision away from pi. It:
 
-- **finds your models** on the servers you switch on (llama-swap, llama.cpp, Strata, Ollama, vLLM, any
+- **finds your models** on the servers you switch on (llama-swap, llama.cpp, Basalt, Strata, Ollama, vLLM, any
   OpenAI-compatible server) and adds them to pi with their real context, image input and thinking levels;
 - **puts a stopper on thinking**: pi sends its thinking budget for the current level, in the field each server
   reads;
@@ -19,7 +19,7 @@ takes a decision away from pi. It:
 ## Requirements
 
 - pi 1.3 or newer.
-- A model server pi can reach: llama-swap, llama.cpp's `llama-server`, Strata, Ollama, vLLM, or any
+- A model server pi can reach: llama-swap, llama.cpp's `llama-server`, Basalt, Strata, Ollama, vLLM, or any
   OpenAI-compatible server, on this computer or another one.
 
 ## Install
@@ -49,6 +49,7 @@ which one.
 |---|---|---|---|
 | llama-swap | 8080 | `/v1/models`: context, image input, thinking levels, max output | `thinking_budget_tokens` |
 | llama.cpp `llama-server` | 8080 | `/v1/models` + `/props`: context, image input, chat template | `thinking_budget_tokens` |
+| Basalt | 8080 | `/v1/models` + `/props?model=<id>` per model: context, image input, Jinja templates & native encoders | `reasoning_budget_tokens` |
 | Strata | 8080 | `/v1/models` + `/props`: context, image input, chat template | `reasoning_budget_tokens` |
 | Ollama | 11434 | `/api/tags`, `/api/show` (images, thinking options), `/api/ps` (a loaded model's context) or the Modelfile's `num_ctx` | none |
 | vLLM | 8000 | `/v1/models` (context); the chat template from `/tokenizer_info` when it runs with `--enable-tokenizer-info-endpoint` | `thinking_token_budget` (needs `--reasoning-parser`) |

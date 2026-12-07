@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { parseBasaltModels } from "../src/adapters/basalt.ts";
 import { parseLlamaSwapModels } from "../src/adapters/llama-swap.ts";
 import { parseStrataModels } from "../src/adapters/strata.ts";
 import { parseLlamaServerModels } from "../src/adapters/llama-server.ts";
@@ -61,7 +62,57 @@ test("malformed bodies give no models instead of throwing", () => {
 	}
 });
 
+test("Basalt multi-model: per-model /props handles native Qwen4/DeepSeek/ERNIE encoders and Jinja templates", () => {
+	const models = parseBasaltModels(
+		{
+			data: [
+				{ id: "qwen4-model", meta: { n_ctx: 262144 }, architecture: { input_modalities: ["text", "image"] } },
+				{ id: "jinja-model", meta: { n_ctx: 262144 }, architecture: { input_modalities: ["text", "image"] } },
+				{ id: "deepseek-model", meta: { n_ctx: 131072 }, architecture: { input_modalities: ["text"] } },
+				{ id: "ernie-model", meta: { n_ctx: 65536 }, architecture: { input_modalities: ["text"] } },
+				{ id: "caps-only-model", meta: { n_ctx: 32768 }, architecture: { input_modalities: ["text"] } },
+				{ id: "no-props-model", meta: { n_ctx: 16384 }, architecture: { input_modalities: ["text"] } },
+			],
+		},
+		{
+			"qwen4-model": {
+				chat_template: "qwen4 encoder (serve/models/qwen4_encoding.py)",
+				chat_template_caps: { supports_reasoning_effort: true, supports_preserve_reasoning: true },
+				modalities: { vision: true },
+			},
+			"jinja-model": fixture("strata-props.json"),
+			"deepseek-model": {
+				chat_template: "deepseek41 encoder (serve/models/deepseek41_encoding.py)",
+				chat_template_caps: { supports_reasoning_effort: true, supports_preserve_reasoning: true },
+			},
+			"ernie-model": {
+				chat_template: "ernie55 encoder (serve/models/ernie55.py)",
+				chat_template_caps: { supports_reasoning_effort: true },
+			},
+			"caps-only-model": {
+				chat_template: "custom encoder",
+				chat_template_caps: { supports_reasoning_effort: true, supports_preserve_reasoning: true },
+				modalities: { vision: true },
+			},
+		},
+	);
+	const byId = Object.fromEntries(models.map((m) => [m.id, m]));
+	assert.equal(models.length, 6);
+	assert.equal(byId["qwen4-model"].thinking.kind, "levels");
+	assert.deepEqual(byId["qwen4-model"].thinking.levels, ["low", "high", "xhigh"]);
+	assert.equal(byId["qwen4-model"].thinking.canTurnOff, true);
+	assert.equal(byId["jinja-model"].thinking.kind, "levels");
+	assert.deepEqual(byId["jinja-model"].thinking.levels, ["low", "medium", "xhigh"]);
+	assert.deepEqual(byId["deepseek-model"].thinking.levels, ["low", "high", "max"]);
+	assert.deepEqual(byId["ernie-model"].thinking.levels, ["low", "medium", "high"]);
+	assert.deepEqual(byId["caps-only-model"].thinking.levels, ["low", "medium", "high"]);
+	assert.deepEqual(byId["caps-only-model"].input, ["text", "image"]);
+	assert.equal(byId["no-props-model"].thinking.kind, "none");
+});
+
 test("adapter registry: dedicated adapters, others fall back to generic; each names its budget field", () => {
+	assert.equal(adapterFor("basalt").budgetField, "reasoning_budget_tokens");
+	assert.equal(adapterFor("basalt").id, "basalt");
 	assert.equal(adapterFor("strata").budgetField, "reasoning_budget_tokens");
 	assert.equal(adapterFor("llama-swap").budgetField, "thinking_budget_tokens");
 	assert.equal(adapterFor("llama-server").budgetField, "thinking_budget_tokens");

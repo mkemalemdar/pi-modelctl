@@ -28,7 +28,7 @@ Do these yourself before asking anything, so your questions can include the resu
 - **The servers:** for each address the user gives (or the usual ones on this computer), ask the server for its
   models, without a key unless the user gave one:
   ```bash
-  curl -s --max-time 3 http://127.0.0.1:8080/v1/models | head -c 400      # llama-swap, llama-server, Strata, vLLM, others
+  curl -s --max-time 3 http://127.0.0.1:8080/v1/models | head -c 400      # llama-swap, llama-server, Basalt, Strata, vLLM, others
   curl -s --max-time 3 http://127.0.0.1:11434/api/tags | head -c 400      # Ollama
   ```
   Say which ones answered, and with how many models.
@@ -37,7 +37,7 @@ Do these yourself before asking anything, so your questions can include the resu
 
 Ask these together, in one message, and wait for the answers:
 
-1. **Which servers?** For each one: the kind (llama-swap, llama.cpp `llama-server`, Strata, Ollama, vLLM, SGLang, or
+1. **Which servers?** For each one: the kind (llama-swap, llama.cpp `llama-server`, Basalt, Strata, Ollama, vLLM, SGLang, or
    another OpenAI-compatible server), its host and port, and an API key if it needs one. Include what your check
    found.
 2. **Models without a known context:** Ollama only reports the context of a loaded model; vLLM, SGLang and other
@@ -90,7 +90,7 @@ or invalid values are reported when pi starts and ignored. Make the folder priva
 
 | Field | Setting | Values |
 |---|---|---|
-| `engines` | Servers | `engine`: `llama-swap` · `llama-server` · `strata` · `ollama` · `vllm` · `sglang` · `openai`; `enabled`; `host`; `port` (defaults: 8080, 8080, 8080, 11434, 8000, 30000, 8000); `name` (unique: it's the pi provider name, as in `name/model`); `apiKey` (optional, sent as a Bearer token, exactly as typed) |
+| `engines` | Servers | `engine`: `llama-swap` · `llama-server` · `basalt` · `strata` · `ollama` · `vllm` · `sglang` · `openai`; `enabled`; `host`; `port` (defaults: 8080, 8080, 8080, 8080, 11434, 8000, 30000, 8000); `name` (unique: it's the pi provider name, as in `name/model`); `apiKey` (optional, sent as a Bearer token, exactly as typed) |
 | `summaryLevel` | Summary thinking level | `current` (default) · `lowest` · `off` · `low` · `medium` · `high` |
 | `statusLine` | Status line | boolean, default `true` |
 | `models` | per model, keyed `provider/model` | `hidden` (boolean) · `contextWindow` (tokens) · `levelOnSelect` (`off` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max`) · `summaryLevel` |

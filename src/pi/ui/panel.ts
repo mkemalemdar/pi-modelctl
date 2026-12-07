@@ -270,7 +270,7 @@ export function showPanel(ctx: ExtensionCommandContext, host: PanelHost): Promis
 				title: "modelctl › Thinking budgets",
 				description:
 					"How many tokens a model may think at each thinking level. pi sends it with every request to servers that take a budget " +
-					`(llama.cpp, llama-swap, Strata, vLLM) and always keeps 1,024 for the answer. ${RELOAD_NOTE}`,
+					`(llama.cpp, llama-swap, Basalt, Strata, vLLM) and always keeps 1,024 for the answer. ${RELOAD_NOTE}`,
 				items: items(),
 				hint: "↑↓ move · Enter change · Esc back",
 				onCancel: () => stack.pop(),
@@ -836,6 +836,8 @@ export function engineExplain(id: EngineId): string {
 			return "llama-swap: reads models, context, images and thinking levels from its config.";
 		case "llama-server":
 			return "llama.cpp's llama-server: reads the model, its context, images and thinking switch.";
+		case "basalt":
+			return "Basalt: reads every configured model, its context, images and thinking levels (Jinja templates and native encoders).";
 		case "strata":
 			return "Strata: reads the model, its context, images and thinking levels.";
 		case "ollama":

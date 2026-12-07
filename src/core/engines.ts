@@ -1,8 +1,8 @@
 // The kinds of inference server the Servers page offers. A new kind = one entry here + an adapter.
 // Pure module: no pi imports.
 
-export type EngineId = "llama-swap" | "llama-server" | "strata" | "ollama" | "vllm" | "sglang" | "openai";
-export type AdapterId = "llama-swap" | "llama-server" | "strata" | "ollama" | "vllm" | "openai";
+export type EngineId = "llama-swap" | "llama-server" | "basalt" | "strata" | "ollama" | "vllm" | "sglang" | "openai";
+export type AdapterId = "llama-swap" | "llama-server" | "basalt" | "strata" | "ollama" | "vllm" | "openai";
 
 export interface EngineInfo {
 	id: EngineId;
@@ -15,6 +15,7 @@ export interface EngineInfo {
 export const ENGINE_CATALOG: readonly EngineInfo[] = [
 	{ id: "llama-swap", label: "llama-swap", defaultPort: 8080, adapter: "llama-swap" },
 	{ id: "llama-server", label: "llama.cpp (llama-server)", defaultPort: 8080, adapter: "llama-server" },
+	{ id: "basalt", label: "Basalt", defaultPort: 8080, adapter: "basalt" },
 	{ id: "strata", label: "Strata", defaultPort: 8080, adapter: "strata" },
 	{ id: "ollama", label: "Ollama", defaultPort: 11434, adapter: "ollama" },
 	{ id: "vllm", label: "vLLM", defaultPort: 8000, adapter: "vllm" },
