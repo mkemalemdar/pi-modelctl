@@ -641,18 +641,25 @@ export function showPanel(ctx: ExtensionCommandContext, host: PanelHost): Promis
 		/** How many models a switched-on server reported. */
 		const modelsOf = (provider: string) => [...rt.catalog.values()].filter((e) => e.provider === provider).length;
 
-		const isConfiguredServer = (r: (typeof rt.config.engines)[number]): boolean => {
+		const isAutoPlaceholder = (r: (typeof rt.config.engines)[number]): boolean => {
 			const def = engineInfo(r.engine);
-			return r.enabled || r.name !== r.engine || r.host !== "127.0.0.1" || r.port !== def.defaultPort || Boolean(r.apiKey);
+			if (r.enabled || r.host !== "127.0.0.1" || r.port !== def.defaultPort || Boolean(r.apiKey)) return false;
+			if (r.name === r.engine) return true;
+			const sameKind = rt.config.engines.filter((x) => x.engine === r.engine);
+			const nameTaken = rt.config.engines.some((x) => x !== r && x.name === r.engine);
+			return sameKind.length === 1 && nameTaken && new RegExp(`^${r.engine}-\\d+$`).test(r.name);
 		};
+
+		const isConfiguredServer = (r: (typeof rt.config.engines)[number]): boolean => !isAutoPlaceholder(r);
 
 		const serverItem = (r: (typeof rt.config.engines)[number], i: number, indent = 0): MenuItem => {
 			const models = modelsOf(r.name);
 			const error = rt.errors.get(r.name);
+			const showName = r.name !== r.engine && !isAutoPlaceholder(r);
 			return {
 				id: String(i),
 				// Two rows of one kind look alike: the provider name tells them apart.
-				label: r.name === r.engine ? engineInfo(r.engine).label : `${engineInfo(r.engine).label} (${r.name})`,
+				label: showName ? `${engineInfo(r.engine).label} (${r.name})` : engineInfo(r.engine).label,
 				...(indent ? { indent } : {}),
 				marker: r.enabled ? "[x]" : "[ ]",
 				detail: `${r.host}:${r.port}${r.enabled ? (error ? " · isn't answering" : ` · ${plural(models, "model")}`) : ""}`,
@@ -721,13 +728,23 @@ export function showPanel(ctx: ExtensionCommandContext, host: PanelHost): Promis
 				const r = row();
 				const def = engineInfo(r.engine);
 				const several = rt.config.engines.filter((x) => x.engine === r.engine).length > 1;
+				const canRemove = several || isConfiguredServer(r);
 				return [
 					{ id: "on", label: "On", detail: r.enabled ? "on" : "off", description: "Only servers that are on are contacted. Off removes their models from pi." },
 					{ id: "host", label: "Host", detail: r.host, description: "Name or IP address of the machine running the server, e.g. 127.0.0.1." },
 					{ id: "port", label: "Port", detail: `${r.port}${r.port === def.defaultPort ? " (default)" : ""}`, description: `The server's port. ${def.label} usually uses ${def.defaultPort}.` },
 					{ id: "name", label: "Provider name", detail: r.name, description: `Models appear in pi as ${r.name}/<model>. Letters, digits, dot, dash and underscore.` },
 					{ id: "key", label: "API key", detail: r.apiKey ? "set" : "none", description: "Only if the server needs one: the key itself, sent as a Bearer token. Empty = none." },
-					...(several ? [{ id: "remove", label: "[ Remove this server ]", button: true, description: "Delete this row. Other rows of the same kind stay." }] : []),
+					...(canRemove
+						? [
+								{
+									id: "remove",
+									label: "[ Remove this server ]",
+									button: true,
+									description: several ? "Delete this row. Other rows of the same kind stay." : "Remove this server from your list and reset it to defaults.",
+								},
+							]
+						: []),
 				];
 			};
 			const title = () => `modelctl › Servers › ${engineInfo(row().engine).label}`;
@@ -781,9 +798,31 @@ export function showPanel(ctx: ExtensionCommandContext, host: PanelHost): Promis
 							return undefined;
 						});
 					else if (item.id === "remove")
-						confirm(`modelctl › Servers › Remove ${engineInfo(r.engine).label}?`, `Delete the row for ${r.host}:${r.port}. Its models disappear from pi.`, "Yes, remove it", () => {
+						confirm(`modelctl › Servers › Remove ${engineInfo(r.engine).label}?`, `Remove ${r.name} (${r.host}:${r.port}). Its models disappear from pi.`, "Yes, remove it", () => {
+							const removedName = r.name;
+							const engine = r.engine;
 							rt.config.engines.splice(i, 1);
+							if (!rt.config.engines.some((x) => x.engine === engine)) {
+								const def = engineInfo(engine);
+								rt.config.engines.push({ engine, enabled: false, host: "127.0.0.1", port: def.defaultPort, name: freeProviderName(rt.config, engine) });
+							}
+							for (const other of rt.config.engines) {
+								const otherDef = engineInfo(other.engine);
+								if (
+									other.engine === removedName &&
+									!other.enabled &&
+									other.host === "127.0.0.1" &&
+									other.port === otherDef.defaultPort &&
+									!other.apiKey &&
+									new RegExp(`^${other.engine}-\\d+$`).test(other.name) &&
+									rt.config.engines.filter((x) => x.engine === other.engine).length === 1 &&
+									!rt.config.engines.some((x) => x.name === other.engine)
+								) {
+									other.name = other.engine;
+								}
+							}
 							save(parent);
+							parent.setItems(serverItems());
 							stack.pop();
 							rediscover(parent, undefined, () => parent.setItems(serverItems()), () => "✓ removed");
 						});

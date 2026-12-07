@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6 — 2026-12-07
+
+- **Servers screen fixes:**
+  - Any configured server (not just duplicate rows of the same kind) now has `[ Remove this server ]`, resetting it back to defaults and removing it from `YOUR SERVERS`.
+  - Untouched built-in server types whose auto-generated provider name collided with an existing server (e.g. an older server named `basalt`) no longer get auto-listed under `YOUR SERVERS`, and reclaim their default name once the conflicting server is removed.
+
 ## 0.1.5 — 2026-12-07
 
 - **Servers screen ordering:** enabled, configured, and newly added servers now appear at the top under

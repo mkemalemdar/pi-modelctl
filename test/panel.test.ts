@@ -21,9 +21,10 @@ const MODELS: Record<string, DiscoveredModel[]> = {
 	ollama: [{ id: "mystery:1b", input: ["text"], thinking: { kind: "onoff", canTurnOff: true, onLevel: "medium", source: "server metadata" } }],
 };
 
-function setup(opts: { serversOn?: boolean; selected?: string; piSettings?: Record<string, unknown> } = {}) {
+function setup(opts: { serversOn?: boolean; selected?: string; piSettings?: Record<string, unknown>; engines?: Record<string, unknown>[] } = {}) {
 	const on = opts.serversOn ?? true;
-	const rt = new Runtime(normalizeConfig({ engines: [{ engine: "llama-swap", enabled: on, port: 8080 }, { engine: "ollama", enabled: on }] }), []);
+	const engines = opts.engines ?? [{ engine: "llama-swap", enabled: on, port: 8080 }, { engine: "ollama", enabled: on }];
+	const rt = new Runtime(normalizeConfig({ engines }), []);
 	let piFile: Record<string, unknown> = opts.piSettings ?? {};
 	const rediscover = async () => {
 		rt.catalog.clear();
@@ -257,6 +258,42 @@ test("servers: an added row gets its own name; renaming moves the models' settin
 	p.type("$not-an-env-var");
 	p.press(KEY.enter);
 	assert.equal(p.rt.config.engines[0].apiKey, "$not-an-env-var");
+});
+
+test("servers: untouched server types stay under OTHER SERVER TYPES even on name collision; sole configured servers can be removed", () => {
+	const p = setup({
+		engines: [
+			{ engine: "llama-swap", enabled: true, host: "10.0.0.2", port: 8080, name: "llama-swap" },
+			{ engine: "strata", enabled: true, host: "10.0.0.2", port: 8080, name: "basalt" },
+		],
+	});
+	p.open("Servers");
+	const before = p.screen();
+	assert.ok(
+		before.indexOf("Strata (basalt)") < before.indexOf("[OTHER SERVER TYPES]"),
+		"configured Strata server appears under YOUR SERVERS",
+	);
+	assert.ok(
+		before.indexOf("Basalt") > before.indexOf("[OTHER SERVER TYPES]"),
+		"auto-disambiguated untouched Basalt type stays under OTHER SERVER TYPES",
+	);
+	assert.doesNotMatch(before, /Basalt \(basalt-2\)/, "untouched placeholder hides its auto-disambiguated name");
+
+	// Untouched server types should not show a Remove button.
+	p.open("Basalt");
+	assert.doesNotMatch(p.screen(), /\[ Remove this server \]/);
+	p.press(KEY.esc);
+
+	// A sole configured server DOES show a Remove button; removing it resets it to OTHER SERVER TYPES and frees the name.
+	p.open("Strata (basalt)");
+	assert.match(p.screen(), /\[ Remove this server \]/);
+	p.open("[ Remove this server ]");
+	p.open("Yes, remove it");
+	const after = p.screen();
+	assert.ok(after.indexOf("Strata") > after.indexOf("[OTHER SERVER TYPES]"), "removed Strata moves back to OTHER SERVER TYPES");
+	assert.equal(p.rt.config.engines.find((e) => e.engine === "basalt")!.name, "basalt", "untouched Basalt reclaims its default name");
+	assert.equal(p.rt.config.engines.find((e) => e.engine === "strata")!.enabled, false);
+	assert.equal(p.rt.config.engines.find((e) => e.engine === "strata")!.host, "127.0.0.1");
 });
 
 test("Status line switches on Enter; Esc closes; Reload closes with 'reload'", () => {
